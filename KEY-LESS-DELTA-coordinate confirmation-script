@@ -1,0 +1,107 @@
+-- 座標表示GUI
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = char:WaitForChild("HumanoidRootPart")
+
+-- ScreenGuiの作成
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CoordinateDisplay"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- 座標表示フレーム
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 250, 0, 100)
+frame.Position = UDim2.new(0, 10, 0, 10)
+frame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+frame.BorderSizePixel = 0
+frame.Parent = screenGui
+
+-- フレームの角を丸くする
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 8)
+corner.Parent = frame
+
+-- タイトルラベル
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 25)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+title.BorderSizePixel = 0
+title.Text = "座標情報"
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.Parent = frame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 8)
+titleCorner.Parent = title
+
+-- 座標テキストラベル
+local coordLabel = Instance.new("TextLabel")
+coordLabel.Size = UDim2.new(1, -20, 1, -35)
+coordLabel.Position = UDim2.new(0, 10, 0, 30)
+coordLabel.BackgroundTransparency = 1
+coordLabel.Text = "X: 0\nY: 0\nZ: 0"
+coordLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+coordLabel.Font = Enum.Font.GothamMedium
+coordLabel.TextSize = 13
+coordLabel.TextXAlignment = Enum.TextXAlignment.Left
+coordLabel.TextYAlignment = Enum.TextYAlignment.Top
+coordLabel.Parent = frame
+
+-- ドラッグ機能
+local dragging = false
+local dragInput, mousePos, framePos
+
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        mousePos = input.Position
+        framePos = frame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then
+        dragInput = input
+    end
+end)
+
+game:GetService("UserInputService").InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - mousePos
+        frame.Position = UDim2.new(
+            framePos.X.Scale,
+            framePos.X.Offset + delta.X,
+            framePos.Y.Scale,
+            framePos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- 座標更新ループ
+game:GetService("RunService").RenderStepped:Connect(function()
+    if char and humanoidRootPart then
+        local pos = humanoidRootPart.Position
+        coordLabel.Text = string.format(
+            "X: %.2f\nY: %.2f\nZ: %.2f",
+            pos.X, pos.Y, pos.Z
+        )
+    end
+end)
+
+-- キャラクターがリスポーンした時の処理
+player.CharacterAdded:Connect(function(newChar)
+    char = newChar
+    humanoidRootPart = char:WaitForChild("HumanoidRootPart")
+end)
+
+print("座標表示スクリプトが起動しました!")
